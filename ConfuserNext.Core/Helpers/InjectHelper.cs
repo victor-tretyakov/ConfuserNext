@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using dnlib.DotNet;
@@ -127,7 +127,6 @@ namespace ConfuserNext.Core.Helpers {
 
 				foreach (Instruction instr in methodDef.Body.Instructions) {
 					var newInstr = new Instruction(instr.OpCode, instr.Operand);
-					newInstr.SequencePoint = instr.SequencePoint;
 
 					if (newInstr.Operand is IType)
 						newInstr.Operand = ctx.Importer.Import((IType)newInstr.Operand);
@@ -139,6 +138,9 @@ namespace ConfuserNext.Core.Helpers {
 						newInstr.Operand = ctx.Importer.Import((IField)newInstr.Operand);
 
 					newMethodDef.Body.Instructions.Add(newInstr);
+					var sequencePoint = methodDef.Body.GetSequencePoint(instr);
+					if (sequencePoint != null)
+						newMethodDef.Body.SetSequencePoint(newInstr, sequencePoint);
 					bodyMap[instr] = newInstr;
 				}
 

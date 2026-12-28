@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -112,12 +112,19 @@ namespace ConfuserNext.Core {
 				// safety net for anything this lightweight pre-scan missed).
 #if !NETFRAMEWORK
 				bool addedSearchPaths = AddHostFrameworkSearchPaths(asmResolver);
+				foreach (string path in FindFrameworkSearchPaths(new HashSet<int> { 8 }))
+					asmResolver.PostSearchPaths.Add(path);
 				foreach (string path in GetDeclaredFrameworkSearchPaths(parameters.Project, context.BaseDirectory)) {
 					asmResolver.PostSearchPaths.Add(path);
 					addedSearchPaths = true;
 				}
-				if (addedSearchPaths)
-					asmResolver.FindExactMatch = true;
+				// dnlib first tries an exact version and only then falls back to the
+				// closest version of the same assembly. Keeping that fallback is
+				// required for projects whose dependencies were compiled against
+				// different servicing versions of a NuGet package (for example,
+				// IdentityServer4 targeting EF Core 8.0.3 while the service uses 8.0.34).
+				// Forcing exact matching makes such graphs impossible to process even
+				// though the .NET runtime itself loads the higher compatible version.
 #endif
 
 				context.CheckCancellation();
@@ -169,14 +176,11 @@ namespace ConfuserNext.Core {
 				if (modernFrameworkPaths.Count > 0) {
 					foreach (string frameworkPath in modernFrameworkPaths)
 						asmResolver.PostSearchPaths.Add(frameworkPath);
-					// Modern .NET facade assemblies (e.g. System.Runtime.dll) exist in both the
-					// .NET Framework GAC and every installed shared framework, all under the same
-					// simple name but with different (and mutually incompatible) contents. Without
-					// requiring an exact version match, the resolver can silently return a
-					// same-named assembly from the wrong framework instead of the one just added
-					// above. Loose matching is still used when nothing modern was found, to avoid
-					// changing resolution behavior for plain .NET Framework targets.
-					asmResolver.FindExactMatch = true;
+					// Keep dnlib's default: it first looks for an exact version and only
+					// then falls back to the closest compatible version. That fallback is
+					// needed for NuGet dependencies compiled against different servicing
+					// versions (IdentityServer4 -> EF Core 8.0.3, service -> 8.0.34), just
+					// like the .NET runtime loads the higher servicing version.
 				}
 
 				context.CheckCancellation();

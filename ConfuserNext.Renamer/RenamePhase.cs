@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using ConfuserNext.Core;
@@ -46,9 +46,10 @@ namespace ConfuserNext.Renamer {
 
 					if (parameters.GetParameter(context, def, "renPdb", false) && method.HasBody) {
 						foreach (var instr in method.Body.Instructions) {
-							if (instr.SequencePoint != null && !pdbDocs.Contains(instr.SequencePoint.Document.Url)) {
-								instr.SequencePoint.Document.Url = service.ObfuscateName(instr.SequencePoint.Document.Url, mode);
-								pdbDocs.Add(instr.SequencePoint.Document.Url);
+							var sequencePoint = method.Body.GetSequencePoint(instr);
+							if (sequencePoint != null && !pdbDocs.Contains(sequencePoint.Document.Url)) {
+								sequencePoint.Document.Url = service.ObfuscateName(sequencePoint.Document.Url, mode);
+								pdbDocs.Add(sequencePoint.Document.Url);
 							}
 						}
 						foreach (var local in method.Body.Variables) {
